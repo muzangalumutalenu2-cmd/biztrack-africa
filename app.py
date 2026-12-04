@@ -1,4 +1,4 @@
-# BizTrack Africa - V6.1 SLICK - Separators + WhatsApp & Email Messaging
+# BizTrack Africa - V6.2 RESPONSIVE - Phone Layout on Phone, PC Layout on PC
 from flask import Flask, request, redirect, session, render_template_string, Response
 import json, os, csv, io, urllib.parse
 from datetime import date, timedelta
@@ -27,7 +27,6 @@ def find_stock(d, item_name, shop=None):
                 return s
     return None
 
-# Helper: K with commas -> K 79,456
 def K(v):
     try: return f"K {float(v):,.0f}"
     except: return "K 0"
@@ -64,7 +63,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}
 th{color:#9A9AB0;font-weight:500;padding:10px 6px;text-align:left;font-size:11px;text-transform:uppercase}
 td{padding:11px 6px;border-bottom:1px solid #262640}
 .wallet{display:flex;gap:12px;overflow-x:auto;padding-bottom:4px}
-.wallet-card{min-width:220px;background:linear-gradient(135deg,#2A2A4A,#7C5CFF);border-radius:20px;padding:16px}
+.wallet-card{min-width:220px;background:linear-gradient(135deg,#2A2A4A,#7C5CFF);border-radius:20px;padding:16px;flex:1}
 .wallet-card:nth-child(2){background:linear-gradient(135deg,#1E1E33,#3A3A6A)}
 .wallet-card small{color:#C9C9E0}
 .wallet-card b{font-size:18px;display:block;margin:4px 0}
@@ -105,6 +104,23 @@ td{padding:11px 6px;border-bottom:1px solid #262640}
 .two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 a{color:#B8A6FF;text-decoration:none}
 .msg-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+/* ===== V6.2 RESPONSIVE - PC LAYOUT ===== */
+@media (min-width: 900px){
+  .wrap{max-width:1120px;padding:24px}
+  .wrap.pc-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+  .wrap.pc-grid .top, .wrap.pc-grid .balance, .wrap.pc-grid .wallet-head, .wrap.pc-grid .wallet, .wrap.pc-grid .kpi2{grid-column:1 / -1}
+  .wrap.pc-grid .card{margin-top:0}
+  .wrap.pc-grid .card.wide{grid-column:1 / -1}
+  .balance h1{font-size:52px}
+  .wallet{overflow:visible}
+  .wallet-card{min-width:0}
+  .nav{max-width:1120px;margin:auto;left:0;right:0;border-radius:20px 20px 0 0}
+  .login-wrap{max-width:480px !important;display:block !important}
+}
+/* Tablet */
+@media (min-width: 600px) and (max-width: 899px){
+  .wrap{max-width:720px}
+}
 </style>
 """
 
@@ -116,11 +132,11 @@ def NAV(active="home"):
     <a href="/" ><div>↩</div>Logout</a></div>"""
 
 LOGIN = STYLE + """
-<div class="wrap"><div style="text-align:center;margin-top:60px"><h1 style="font-size:32px">BIZTRACK <span style="color:#7C5CFF">AFRICA</span></h1><p style="color:#9A9AB0">Vision 2040 • V6.1 Slick</p></div>
+<div class="wrap login-wrap"><div style="text-align:center;margin-top:60px"><h1 style="font-size:32px">BIZTRACK <span style="color:#7C5CFF">AFRICA</span></h1><p style="color:#9A9AB0">Vision 2040 • V6.2 Responsive</p></div>
 <div class="card"><h3>Welcome Back</h3><form method="post">
 <label>Username</label><input name="username" placeholder="boss">
 <label>Password</label><input name="password" type="password" placeholder="••••">
-<button>Login →</button></form><p style="text-align:center;font-size:12px;color:#9A9AB0">Owner: boss / 1234</p></div></div>
+<button>Login →</button></form><p style="text-align:center;font-size:12px;color:#9A9AB0">Owner: boss / 1234 • Workers use their own login on same link</p></div></div>
 """
 
 @app.route("/", methods=["GET","POST"])
@@ -154,7 +170,7 @@ def receipt(idx):
     d=load()
     if idx>=len(d["reports"]): return "Not found"
     r=d["reports"][idx]; profit=float(r["sales"])-float(r["expenses"])-float(r["damages"])
-    return f"""{STYLE}<div class="wrap"><div class="card"><h2 style="text-align:center">RECEIPT</h2><p style="text-align:center;color:#9A9AB0">{r['date']} | {r['worker']} | {r.get('shop','')}</p>
+    return f"""{STYLE}<div class="wrap login-wrap"><div class="card"><h2 style="text-align:center">RECEIPT</h2><p style="text-align:center;color:#9A9AB0">{r['date']} | {r['worker']} | {r.get('shop','')}</p>
     <table><tr><td>Cash</td><td style="text-align:right">{K(r['cash'])}</td></tr><tr><td>Sales</td><td style="text-align:right">{K(r['sales'])}</td></tr><tr><td>Expenses</td><td style="text-align:right">{K(r['expenses'])}</td></tr><tr><td>Damages</td><td style="text-align:right">{K(r['damages'])}</td></tr><tr><td><b>PROFIT</b></td><td style="text-align:right"><b>{K(profit)}</b></td></tr></table>
     <button onclick="window.print()">PRINT</button><br><a href="/owner">← Back</a></div></div>"""
 
@@ -171,7 +187,6 @@ def owner():
     m_reports=[r for r in d["reports"] if r["date"].startswith(month)]
     m_sales=sum(float(r["sales"]) for r in m_reports); m_exp=sum(float(r["expenses"]) for r in m_reports)
     m_dmg=sum(float(r["damages"]) for r in m_reports); m_cash=sum(float(r["cash"]) for r in m_reports); m_profit=m_sales - m_exp - m_dmg
-
     monthly=defaultdict(lambda: {"cash":0,"sales":0,"exp":0,"dmg":0,"count":0})
     for r in d["reports"]:
         m=r["date"][:7]
@@ -182,14 +197,11 @@ def owner():
         v=monthly[m]; p=v["sales"]-v["exp"]-v["dmg"]
         monthly_html+=f"<tr><td><b>{m}</b> {'<span class=badge>CURRENT</span>' if m==month else ''}</td><td>{v['count']}</td><td>{K(v['cash'])}</td><td>{K(v['sales'])}</td><td>{K(v['exp'])}</td><td>{K(v['dmg'])}</td><td><b>{K(p)}</b></td></tr>"
     monthly_html=monthly_html or "<tr><td colspan=7>No data yet</td></tr>"
-
     total_debit=sum(float(j["debit"]) for j in d["journals"]); total_credit=sum(float(j["credit"]) for j in d["journals"])
     journal_rows=""
     for i,j in enumerate(reversed(d["journals"])):
-        real_idx=len(d["journals"])-1-i
         journal_rows+=f"<div class='txn'><div class='avatar'>J</div><div><b>{j['account']}</b><small>{j['desc']} • {j['date']}</small></div><div class='amt'><b class='pos'>+{K(j['credit'])}</b><small class='neg'>-{K(j['debit'])}</small></div></div>"
     journal_rows=journal_rows or "<p style='color:#9A9AB0'>No journal entries yet</p>"
-
     total_purchases=sum(float(p["total"]) for p in d["purchases"])
     total_owing=sum(float(p["total"]) for p in d["purchases"] if p["status"]=="OWING")
     total_paid=sum(float(p["total"]) for p in d["purchases"] if p["status"]=="PAID")
@@ -200,20 +212,14 @@ def owner():
         btn=f"<a href='/pay_purchase/{real_idx}'><button class='small green'>Mark Paid</button></a>" if p["status"]=="OWING" else ""
         purchase_rows+=f"<tr><td>{p['date']}<br><small>{p['supplier']}</small></td><td>{p['item']}</td><td>{p['qty']}</td><td><b>{K(p['total'])}</b></td><td>{badge}</td><td>{btn}<a href='/delete_purchase/{real_idx}'><button class='small red'>Del</button></a></td></tr>"
     purchase_rows=purchase_rows or "<tr><td colspan=6>No purchases yet</td></tr>"
-
-    total_cost_val=sum(int(s["qty"])*float(s.get("cost",0)) for s in d["stock"])
-    total_sell_val=sum(int(s["qty"])*float(s["price"]) for s in d["stock"])
-    total_expected_profit=total_sell_val - total_cost_val
     low=[s for s in d["stock"] if int(s["qty"])<=5]
     filtered_stock=d["stock"]
     if q: filtered_stock=[s for s in d["stock"] if q in s["item"].lower() or q in s.get("shop","").lower()]
-
     per_worker=defaultdict(lambda: {"sales":0,"profit":0,"count":0})
     for r in d["reports"]:
         p=float(r["sales"])-float(r["expenses"])-float(r["damages"])
         per_worker[r["worker"]]["sales"]+=float(r["sales"]); per_worker[r["worker"]]["profit"]+=p; per_worker[r["worker"]]["count"]+=1
     per_worker_html="".join([f"<div class='txn'><div class='avatar'>{k[0].upper()}</div><div><b>{k}</b><small>{v['count']} reports</small></div><div class='amt'><b>{K(v['sales'])} sales</b><small class='pos'>Profit {K(v['profit'])}</small></div></div>" for k,v in per_worker.items()]) or "<p style='color:#9A9AB0'>No data</p>"
-
     chart_html=""; max_c=1; months_list=sorted(monthly.keys())[-6:]
     for m in months_list:
         v=monthly[m]; max_c=max(max_c, v["sales"])
@@ -222,7 +228,6 @@ def owner():
         is_cur="background:#7C5CFF" if m==month else "background:#2E2E4A"
         chart_html+=f"<div class='bar-wrap'><div style='height:{h}px;width:28px;{is_cur}'></div><small>{m[5:]}</small></div>"
     if not months_list: chart_html="<p style='color:#9A9AB0'>No sales yet - chart will appear here</p>"
-
     workers_rows="".join([f"<tr><td>{w['name']}<br><small>{w['shop']}</small></td><td>{w.get('phone','')}<br><small>{w.get('email','No email')}</small></td><td>{w['username']} / {w['password']}</td><td><a href='/delete_worker/{w['username']}'><button class='small red'>Delete</button></a></td></tr>" for w in d["workers"]]) or "<tr><td colspan=4>No workers</td></tr>"
     stock_rows=""
     for s in filtered_stock:
@@ -230,46 +235,38 @@ def owner():
         t_cost=qty*cost; t_sell=qty*price; t_profit=t_sell-t_cost
         stock_rows+=f"<tr><td>{s['item']}<br><small>{s.get('shop','All')}</small></td><td>{qty:,}</td><td>{K(cost)}</td><td>{K(t_cost)}</td><td>{K(price)}</td><td>{K(t_sell)}</td><td><b>{K(t_profit)}</b></td><td><a href='/delete_stock/{s['item']}'><button class='small red'>Del</button></a></td></tr>"
     stock_rows=stock_rows or "<tr><td colspan=8>No stock</td></tr>"
-
     txn_html=""
     for i,r in enumerate(reversed(d["reports"][:6])):
         profit=float(r["sales"]) - float(r["expenses"]) - float(r["damages"])
         txn_html+=f"<div class='txn'><div class='avatar'>{r['worker'][0].upper()}</div><div><b>{r['worker']}</b><small>{r['date']} • {r.get('shop','')}</small></div><div class='amt'><b class='pos'>+{K(float(r['sales']))}</b><small>Profit {K(profit)}</small></div></div>"
     txn_html=txn_html or "<p style='color:#9A9AB0'>No transactions yet</p>"
-
     shops=list(set([w["shop"] for w in d["workers"]] + [s.get("shop","All") for s in d["stock"]])) or ["Kitwe Main"]
     wallet_html=""
     for sh in shops:
         sh_stock=sum(int(s["qty"])*float(s["price"]) for s in d["stock"] if s.get("shop")==sh)
         sh_sales=sum(float(r["sales"]) for r in d["reports"] if r.get("shop")==sh)
         wallet_html+=f"<div class='wallet-card'><small>{sh}</small><b>{K(sh_stock)} Stock</b><p>Sales: {K(sh_sales)} • Stock Value</p></div>"
-
     req_html="".join([f"<div class='txn'><div class='avatar'>!</div><div><b>{r['worker']}</b><small>{r['text']}</small></div><div class='amt'><small>{r['date']}</small></div></div>" for r in d["requests"]]) or "<p style='color:#9A9AB0'>No requests</p>"
-
-    # --- MESSAGE WORKER OPTIONS ---
     msg_options="".join([f"<option value='{w['name']}' data-phone='{w.get('phone','')}' data-email='{w.get('email','')}'>{w['name']} - {w['shop']} - {w.get('phone','')} - {w.get('email','')}</option>" for w in d["workers"]]) or "<option value=''>No workers yet - add worker first</option>"
-
-    return f"""{STYLE}<div class="wrap">
+    return f"""{STYLE}<div class="wrap pc-grid">
     <div class="top"><div><small>Good evening</small><br><b>Boss • BizTrack Africa</b></div><div class="bell">🔔<span>{len(low)}</span></div></div>
     <div class="balance"><small>Your Balance</small><h1>{K(balance)}<span> .00</span></h1><span class="pill">Today Profit: {K(profit_today)} • Cash {K(cash)}</span></div>
-    <div style="display:flex;justify-content:space-between;align-items:center"><b>My Wallet</b><a href="#stock" style="font-size:12px">+ New Stock</a></div>
+    <div class="wallet-head" style="display:flex;justify-content:space-between;align-items:center"><b>My Wallet</b><a href="#stock" style="font-size:12px">+ New Stock</a></div>
     <div class="wallet" style="margin-top:10px">{wallet_html}</div>
     <div class="kpi2"><div><small>Total Earnings This Month</small><b class="purple">{K(m_sales)}</b><small>Cash {K(m_cash)}</small></div><div><small>Profit This Month</small><b class="green">{K(m_profit)}</b><small>Exp {K(m_exp)} • Dmg {K(m_dmg)}</small></div></div>
     <div class="card"><h3>Total Earnings <span>See more</span></h3><h1 style="font-size:28px;margin:0">{K(m_sales)}</h1>
     <div class="tabs"><a href="#">D</a><a href="#">W</a><a class="on" href="#">M</a><a href="#">Y</a></div>
-    <div class="chart">{chart_html}</div>
-    <div style="display:flex;justify-content:space-between;color:#9A9AB0;font-size:11px"><span>Monthly Sales</span><span>Purple = Current Month</span></div></div>
+    <div class="chart">{chart_html}</div></div>
     <div class="card"><h3>Transaction History <span>See more</span></h3>{txn_html}
     <form action="/owner" method="get"><div style="display:flex;gap:8px"><input name="q" value="{request.args.get('q','')}" placeholder="Search worker, item, shop..."><button style="width:100px">Search</button></div></form>
     <a href="/download"><button class="gold">Download Excel (CSV)</button></a></div>
     <div class="card"><h3>Profit Per Worker</h3>{per_worker_html}</div>
-
     <div class="card"><h3>📩 Message Worker - WhatsApp & Email</h3>
-    <p style="color:#9A9AB0;font-size:12px">Pick worker, type message, tap WhatsApp or Email. It opens with message ready to send.</p>
+    <p style="color:#9A9AB0;font-size:12px">Pick worker, type message, tap WhatsApp or Email.</p>
     <label>Select Worker</label><select id="msgWorker" onchange="updateContact()">{msg_options}</select>
     <p id="contactInfo" style="font-size:12px;color:#B8A6FF"></p>
     <label>Quick Message Templates</label><select id="msgTemplate" onchange="useTemplate()"><option value="">-- Type your own or pick template --</option><option value="Hello, please send today's report. Thank you.">Hello, please send today's report.</option><option value="Stock is low, please check and let me know.">Stock is low, please check.</option><option value="Good work today! Thank you for your hard work.">Good work today! Thank you.</option><option value="Please come to the shop tomorrow at 8am.">Please come tomorrow at 8am.</option><option value="Your salary has been sent. Please confirm.">Salary has been sent. Please confirm.</option></select>
-    <label>Message</label><textarea id="msgText" rows="3" placeholder="Type message to worker... e.g. Ntembu, please send today's cash..."></textarea>
+    <label>Message</label><textarea id="msgText" rows="3" placeholder="Type message to worker..."></textarea>
     <div class="msg-btns"><button type="button" class="green" onclick="sendWhatsApp()">💬 WhatsApp</button><button type="button" class="blue" onclick="sendEmail()">✉️ Email</button></div>
     <button type="button" class="dark" onclick="saveInApp()">Also Save As In-App Comment</button>
     <form id="commentForm" action="/add_comment" method="post" style="display:none"><input name="to" id="commentTo"><input name="text" id="commentText"></form>
@@ -277,29 +274,23 @@ def owner():
     function updateContact(){{ let s=document.getElementById('msgWorker'); let o=s.options[s.selectedIndex]; document.getElementById('contactInfo').innerText='WhatsApp: '+o.dataset.phone+' | Email: '+o.dataset.email; }}
     function useTemplate(){{ let t=document.getElementById('msgTemplate').value; if(t) document.getElementById('msgText').value=t; }}
     function cleanPhone(p){{ return p.replace(/[^0-9]/g,''); }}
-    function sendWhatsApp(){{ let s=document.getElementById('msgWorker'); let o=s.options[s.selectedIndex]; let phone=cleanPhone(o.dataset.phone); let msg=document.getElementById('msgText').value; if(!phone){{ alert('This worker has no phone number. Add it in Workers section.'); return; }} if(phone.startsWith('0')) phone='260'+phone.substring(1); if(!msg){{ alert('Type a message first'); return; }} window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(msg),'_blank'); }}
-    function sendEmail(){{ let s=document.getElementById('msgWorker'); let o=s.options[s.selectedIndex]; let email=o.dataset.email; let msg=document.getElementById('msgText').value; let name=o.value; if(!email){{ alert('This worker has no email. Add it in Workers section.'); return; }} window.open('mailto:'+email+'?subject='+encodeURIComponent('Message from BizTrack Africa - Boss')+'&body='+encodeURIComponent('Hi '+name+',\\n\\n'+msg+'\\n\\n- Boss, BizTrack Africa'),' _blank'); }}
+    function sendWhatsApp(){{ let s=document.getElementById('msgWorker'); let o=s.options[s.selectedIndex]; let phone=cleanPhone(o.dataset.phone); let msg=document.getElementById('msgText').value; if(!phone){{ alert('This worker has no phone number.'); return; }} if(phone.startsWith('0')) phone='260'+phone.substring(1); if(!msg){{ alert('Type a message first'); return; }} window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(msg),'_blank'); }}
+    function sendEmail(){{ let s=document.getElementById('msgWorker'); let o=s.options[s.selectedIndex]; let email=o.dataset.email; let msg=document.getElementById('msgText').value; let name=o.value; if(!email){{ alert('This worker has no email.'); return; }} window.open('mailto:'+email+'?subject='+encodeURIComponent('Message from BizTrack Africa - Boss')+'&body='+encodeURIComponent('Hi '+name+',\\n\\n'+msg+'\\n\\n- Boss, BizTrack Africa'),' _blank'); }}
     function saveInApp(){{ let s=document.getElementById('msgWorker'); document.getElementById('commentTo').value=s.value; document.getElementById('commentText').value=document.getElementById('msgText').value; document.getElementById('commentForm').submit(); }}
     updateContact();
     </script></div>
-
-    <div class="card" id="journal"><h3>General Journal</h3>
+    <div class="card wide" id="journal"><h3>General Journal</h3>
     <div class="total-box"><div><small>DEBIT</small><b>{K(total_debit)}</b></div><div><small>CREDIT</small><b>{K(total_credit)}</b></div><div><small>BALANCE</small><b>{K(total_debit-total_credit)}</b></div></div>
     {journal_rows}
     <form action="/add_journal" method="post"><label>Account</label><select name="account"><option>Cash</option><option>Bank</option><option>Rent</option><option>Salaries</option><option>Transport</option><option>Stock / Purchases</option><option>Sales Revenue</option><option>Owner Drawings</option><option>Loan</option><option>Other Expenses</option></select><label>Date</label><input name="date" type="date" value="{today}" required><label>Description</label><input name="desc" placeholder="e.g. Paid shop rent" required><div class="two-col"><div><label>Debit</label><input name="debit" type="number" step="0.01" value="0" required></div><div><label>Credit</label><input name="credit" type="number" step="0.01" value="0" required></div></div><button>Add Journal Entry</button></form></div>
-
-    <div class="card"><h3>Purchases Ledger</h3>
+    <div class="card wide"><h3>Purchases Ledger</h3>
     <div class="total-box"><div><small>TOTAL</small><b>{K(total_purchases)}</b></div><div><small>PAID</small><b>{K(total_paid)}</b></div><div><small>OWING</small><b style="color:#FF7A7A">{K(total_owing)}</b></div></div>
     <table><tr><th>Date / Supplier</th><th>Item</th><th>Qty</th><th>Total</th><th>Status</th><th>Action</th></tr>{purchase_rows}</table>
     <form action="/add_purchase" method="post"><label>Supplier</label><input name="supplier" placeholder="Kamwala Wholesalers" required><label>Date</label><input name="date" type="date" value="{today}" required><label>Item</label><input name="item" placeholder="Sugar" required><div class="two-col"><div><label>Qty</label><input name="qty" id="pur_qty" type="number" required oninput="calcPur()"></div><div><label>Cost Each</label><input name="cost_each" id="pur_cost" type="number" step="0.01" required oninput="calcPur()"></div></div><div class="calc-box"><div><small>Total</small><b id="pur_total">K 0</b></div><div><small>Qty</small><b id="pur_qty_show">0</b></div><div><small>Cost</small><b id="pur_cost_show">K 0</b></div></div><label>Status</label><select name="status"><option>PAID</option><option>OWING</option></select><label>Shop</label><input name="shop" placeholder="Kitwe Main"><button class="gold">Add Purchase + To Stock</button></form><script>function calcPur(){{ let q=parseFloat(document.getElementById('pur_qty').value)||0; let c=parseFloat(document.getElementById('pur_cost').value)||0; document.getElementById('pur_total').innerText='K '+(q*c).toLocaleString('en-US'); document.getElementById('pur_qty_show').innerText=q.toLocaleString('en-US'); document.getElementById('pur_cost_show').innerText='K '+c.toLocaleString('en-US'); }}</script></div>
-
-    <div class="card"><h3>Monthly Archive - Auto</h3><table><tr><th>Month</th><th>Days</th><th>Cash</th><th>Sales</th><th>Exp</th><th>Dmg</th><th>Profit</th></tr>{monthly_html}</table></div>
-
-    <div class="card"><h3>Workers - Add Phone + Email For Messaging</h3><table><tr><th>Name</th><th>Phone / Email</th><th>Login</th><th>Action</th></tr>{workers_rows}</table><form action="/add_worker" method="post"><input name="name" placeholder="Worker Name" required><input name="shop" placeholder="Shop e.g. Kitwe Main" required><input name="phone" placeholder="Phone e.g. 0977 123 456 - for WhatsApp" required><input name="email" placeholder="Email e.g. ntembu@gmail.com - for Email" required><input name="username" placeholder="Username" required><input name="password" placeholder="Password" required><button>Add Worker</button></form><p style="font-size:11px;color:#9A9AB0">IMPORTANT: Phone must be Zambian like 0977... WhatsApp will auto convert to +260. Email must be real Gmail.</p></div>
-
-    <div class="card" id="stock"><h3>Pro Stock Addition - Excel Style</h3><form action="/add_stock" method="post"><label>Item</label><input name="item" placeholder="Sugar" required><label>Shop</label><input name="shop" placeholder="Kitwe Main" required><label>Qty</label><input name="qty" id="p_qty" type="number" required oninput="calcStock()"><label>Order Price Each</label><input name="old_price" id="p_cost" type="number" step="0.01" required oninput="calcStock()"><label>Selling Price Each</label><input name="price" id="p_sell" type="number" step="0.01" required oninput="calcStock()"><div class="calc-box"><div><small>Total Cost</small><b id="t_cost">K 0</b></div><div><small>Total Selling</small><b id="t_sell">K 0</b></div><div><small>Profit</small><b id="t_profit" style="color:#00C48C">K 0</b></div></div><button>Add / Update Stock</button></form><script>function calcStock(){{ let q=parseFloat(document.getElementById('p_qty').value)||0; let c=parseFloat(document.getElementById('p_cost').value)||0; let s=parseFloat(document.getElementById('p_sell').value)||0; document.getElementById('t_cost').innerText='K '+(q*c).toLocaleString('en-US'); document.getElementById('t_sell').innerText='K '+(q*s).toLocaleString('en-US'); document.getElementById('t_profit').innerText='K '+((q*s)-(q*c)).toLocaleString('en-US'); }}</script><hr><h3>Edit Stock</h3><form action="/edit_stock" method="post"><input name="item" placeholder="Item to Edit" required><input name="qty" type="number" placeholder="New Total Qty" required><input name="price" placeholder="New Selling Price" required><input name="cost" placeholder="New Cost Price" required><button class="green">Save Edit</button></form></div>
-
-    <div class="card"><h3>Inventory</h3><table><tr><th>Item</th><th>Qty</th><th>Cost</th><th>Total Cost</th><th>Sell</th><th>Total Sell</th><th>Profit</th><th>Action</th></tr>{stock_rows}</table><p style="color:#FF7A7A;font-size:12px">Low Stock ({len(low)}): {', '.join([f"{s['item']} ({s['qty']})" for s in low]) or 'All OK'}</p></div>
+    <div class="card wide"><h3>Monthly Archive - Auto</h3><table><tr><th>Month</th><th>Days</th><th>Cash</th><th>Sales</th><th>Exp</th><th>Dmg</th><th>Profit</th></tr>{monthly_html}</table></div>
+    <div class="card wide"><h3>Workers - Add Phone + Email For Messaging</h3><table><tr><th>Name</th><th>Phone / Email</th><th>Login</th><th>Action</th></tr>{workers_rows}</table><form action="/add_worker" method="post"><input name="name" placeholder="Worker Name" required><input name="shop" placeholder="Shop e.g. Kitwe Main" required><input name="phone" placeholder="Phone e.g. 0977 123 456 - for WhatsApp" required><input name="email" placeholder="Email e.g. ntembu@gmail.com - for Email" required><input name="username" placeholder="Username" required><input name="password" placeholder="Password" required><button>Add Worker</button></form></div>
+    <div class="card wide" id="stock"><h3>Pro Stock Addition - Excel Style</h3><form action="/add_stock" method="post"><label>Item</label><input name="item" placeholder="Sugar" required><label>Shop</label><input name="shop" placeholder="Kitwe Main" required><label>Qty</label><input name="qty" id="p_qty" type="number" required oninput="calcStock()"><label>Order Price Each</label><input name="old_price" id="p_cost" type="number" step="0.01" required oninput="calcStock()"><label>Selling Price Each</label><input name="price" id="p_sell" type="number" step="0.01" required oninput="calcStock()"><div class="calc-box"><div><small>Total Cost</small><b id="t_cost">K 0</b></div><div><small>Total Selling</small><b id="t_sell">K 0</b></div><div><small>Profit</small><b id="t_profit" style="color:#00C48C">K 0</b></div></div><button>Add / Update Stock</button></form><script>function calcStock(){{ let q=parseFloat(document.getElementById('p_qty').value)||0; let c=parseFloat(document.getElementById('p_cost').value)||0; let s=parseFloat(document.getElementById('p_sell').value)||0; document.getElementById('t_cost').innerText='K '+(q*c).toLocaleString('en-US'); document.getElementById('t_sell').innerText='K '+(q*s).toLocaleString('en-US'); document.getElementById('t_profit').innerText='K '+((q*s)-(q*c)).toLocaleString('en-US'); }}</script><hr><h3>Edit Stock</h3><form action="/edit_stock" method="post"><input name="item" placeholder="Item to Edit" required><input name="qty" type="number" placeholder="New Total Qty" required><input name="price" placeholder="New Selling Price" required><input name="cost" placeholder="New Cost Price" required><button class="green">Save Edit</button></form></div>
+    <div class="card wide"><h3>Inventory</h3><table><tr><th>Item</th><th>Qty</th><th>Cost</th><th>Total Cost</th><th>Sell</th><th>Total Sell</th><th>Profit</th><th>Action</th></tr>{stock_rows}</table><p style="color:#FF7A7A;font-size:12px">Low Stock ({len(low)}): {', '.join([f"{s['item']} ({s['qty']})" for s in low]) or 'All OK'}</p></div>
     <div class="card"><h3>Requests</h3>{req_html}</div>
     <div class="card"><h3>Send Comment (In-App)</h3><form action="/add_comment" method="post"><input name="to" placeholder="Worker Name" required><input name="text" placeholder="Message..." required><button>Send</button></form></div>
     </div>{NAV('home')}"""
@@ -307,12 +298,6 @@ def owner():
 @app.route("/add_journal", methods=["POST"])
 def add_journal():
     d=load(); d["journals"].append({"date":request.form["date"],"account":request.form["account"],"desc":request.form["desc"],"debit":request.form["debit"],"credit":request.form["credit"]}); save(d); return redirect("/owner")
-@app.route("/delete_journal/<int:idx>")
-def delete_journal(idx):
-    if session.get("role")!="owner": return redirect("/")
-    d=load()
-    if 0 <= idx < len(d["journals"]): del d["journals"][idx]
-    save(d); return redirect("/owner")
 @app.route("/add_purchase", methods=["POST"])
 def add_purchase():
     d=load(); qty=int(request.form["qty"]); cost=float(request.form["cost_each"]); total=qty*cost; shop=request.form.get("shop","All")
@@ -389,17 +374,18 @@ def worker():
     stock_rows="".join([f"<tr><td>{s['item']}</td><td>{int(s['qty']):,}</td><td>{K(s['price'])}</td><td>{K(int(s['qty'])*float(s['price']))}</td></tr>" for s in my_stock]) or "<tr><td colspan=4>No stock</td></tr>"
     my_comments=[c for c in d["comments"] if c["to"].lower()==name.lower()]
     comments_html="".join([f"<div class='txn'><div class='avatar'>B</div><div><b>Boss</b><small>{c['text']}</small></div></div>" for c in my_comments]) or "<p style='color:#9A9AB0'>No comments</p>"
-    return f"""{STYLE}<div class="wrap">
+    return f"""{STYLE}<div class="wrap pc-grid">
     <div class="top"><div><small>Good evening</small><br><b>{name} • {my_shop}</b></div><div class="bell">🔔</div></div>
     <div class="balance"><small>Your Shop</small><h1>{my_shop}</h1><span class="pill">Worker Portal • View Only Stock</span></div>
-    <div class="card"><h3>Your Stock - {my_shop}</h3><input id="searchBox" placeholder="Search product..." oninput="filterStock()"><table id="stockTable"><tr><th>Item</th><th>Qty</th><th>Price</th><th>Value</th></tr>{stock_rows}</table><script>function filterStock(){{ let q=document.getElementById('searchBox').value.toLowerCase(); let rows=document.querySelectorAll('#stockTable tr'); rows.forEach((r,i)=>{{ if(i==0) return; r.style.display=r.innerText.toLowerCase().includes(q)?'':'none'; }}); }}</script></div>
+    <div class="card wide"><h3>Your Stock - {my_shop}</h3><input id="searchBox" placeholder="Search product..." oninput="filterStock()"><table id="stockTable"><tr><th>Item</th><th>Qty</th><th>Price</th><th>Value</th></tr>{stock_rows}</table><script>function filterStock(){{ let q=document.getElementById('searchBox').value.toLowerCase(); let rows=document.querySelectorAll('#stockTable tr'); rows.forEach((r,i)=>{{ if(i==0) return; r.style.display=r.innerText.toLowerCase().includes(q)?'':'none'; }}); }}</script></div>
     <div class="card"><h3>Messages</h3>{comments_html}</div>
     <div class="card"><h3>Daily Report - Quick</h3><form method="post"><label>Cash (K)</label><input name="cash" required><label>Total Sales (K)</label><input name="sales" required><label>Expenses (K)</label><input name="expenses" required><label>Damages (K)</label><input name="damages" required><hr><h3>Goods Received Today</h3><input name="received_item" placeholder="Item e.g. Sugar"><input name="received_qty" type="number" placeholder="Qty"><input name="order_price" type="number" step="0.01" placeholder="Order Price Each"><input name="selling_price" type="number" step="0.01" placeholder="Selling Price Each"><button class="gold">Submit Report</button></form></div>
-    <div class="card"><h3>Send Request</h3><form action="/add_request" method="post"><input name="text" placeholder="e.g. Stock low..." required><button>Send Request</button></form></div></div>{NAV('home')}"""
+    <div class="card wide"><h3>Send Request</h3><form action="/add_request" method="post"><input name="text" placeholder="e.g. Stock low..." required><button>Send Request</button></form></div></div>{NAV('home')}"""
 
 @app.route("/add_request", methods=["POST"])
 def add_request():
     d=load(); d["requests"].append({"worker":session.get("user"),"text":request.form["text"],"date":str(date.today())}); save(d); return redirect("/worker")
 
 if __name__=="__main__":
-    app.run(debug=True)
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port, debug=False)
